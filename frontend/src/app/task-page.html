@@ -1,0 +1,70 @@
+<div class="page-heading">
+  <h1>My tasks</h1>
+  <button type="button" class="secondary" (click)="logout()" [disabled]="busy()">Sign out</button>
+</div>
+<p class="notice" role="status">{{ notice() }}</p>
+<div class="task-layout">
+  <section aria-label="Task list" [attr.aria-busy]="loading()">
+    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+    @if (loading()) {
+      <p role="status">Loading tasks…</p>
+    } @else if (loadFailed()) {
+      <button type="button" class="secondary" (click)="load()">Try again</button>
+    } @else if (!tasks().length) {
+      <div class="panel empty">
+        <h2>No tasks yet</h2>
+        <p>Add a task to start tracking your work.</p>
+      </div>
+    } @else {
+      <ul class="task-list">
+        @for (task of tasks(); track task.id) {
+          <li class="panel task-card">
+            <div class="card-heading">
+              <h2>{{ task.title }}</h2>
+              <span class="status" [attr.data-status]="task.status">{{ statuses[task.status] }}</span>
+            </div>
+            <p class="description">{{ task.description }}</p>
+            <div class="card-footer">
+              <span>Due <time [attr.datetime]="task.due_date">{{ task.due_date | date:'d MMM y' }}</time></span>
+              <div class="actions">
+                <button type="button" class="secondary" [disabled]="busy()" (click)="edit(task)"
+                  [attr.aria-label]="'Edit ' + task.title">Edit</button>
+                <button type="button" class="danger" [disabled]="busy()" (click)="remove(task)"
+                  [attr.aria-label]="'Delete ' + task.title">Delete</button>
+              </div>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+  <section class="panel editor" aria-labelledby="editor-title">
+    <h2 id="editor-title">{{ editing() ? 'Edit task' : 'Add a task' }}</h2>
+    <form [formGroup]="form" (ngSubmit)="save()">
+      @if (formError()) { <p class="error" role="alert">{{ formError() }}</p> }
+      <label for="title">Title</label>
+      <input #titleInput id="title" formControlName="title" required />
+      @if (showError('title')) { <small class="error">Enter a title between 1 and 120 characters.</small> }
+      <label for="description">Description</label>
+      <textarea id="description" rows="4" formControlName="description" required></textarea>
+      @if (showError('description')) { <small class="error">Enter a description between 1 and 2,000 characters.</small> }
+      <label for="due-date">Due date</label>
+      <input id="due-date" type="date" formControlName="due_date" required />
+      @if (showError('due_date')) { <small class="error">Enter a due date.</small> }
+      @if (editing()) {
+        <label for="status">Status</label>
+        <select id="status" formControlName="status">
+          <option value="Pending">Pending</option>
+          <option value="InProgress">In progress</option>
+          <option value="Completed">Completed</option>
+        </select>
+      }
+      <div class="actions form-actions">
+        <button type="submit" [disabled]="busy()">{{ editing() ? 'Save changes' : 'Add task' }}</button>
+        @if (editing()) {
+          <button type="button" class="secondary" [disabled]="busy()" (click)="clear()">Cancel</button>
+        }
+      </div>
+    </form>
+  </section>
+</div>
