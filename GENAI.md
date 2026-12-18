@@ -34,9 +34,7 @@ return new TaskTitle(title);
 
 The workspace sandbox initially blocked the VSTest loopback connection. The reported test results came from runs that allowed that connection. Test dependencies were restored from the local NuGet cache with audit disabled for that invocation.
 
-### Remaining scope
-
-The task model, title length limit, HTTP validation responses, authenticated ownership, CRUD endpoints, persistence, and Angular remain future increments. This record covers the scaffold and first domain rule. Marcos's code review is pending.
+At this point the scaffold and the required-title rule were ready for review. The rest of the implementation followed in the next increment.
 
 ## Full-stack implementation
 
@@ -47,3 +45,16 @@ The task model, title length limit, HTTP validation responses, authenticated own
 The proposal was supplied as a separate Portuguese document. It authorised continuing from the existing scaffold through implementation, tests, documentation and GitHub publication. The exercise had not been submitted.
 
 **Implementation instruction written by Codex before coding.** Keep the existing layers and title rule. Add tests for task field limits, calendar dates and valid statuses. Implement owner-scoped task operations with PostgreSQL and separate account storage. Use a same-origin session cookie with CSRF protection. Build and test the Angular flows against the API. Record observed results and prepare a reproducible demo.
+
+### Generated API and review
+
+Codex added the [task controller](backend/src/TaskManager.Api/TasksController.cs), [task use cases](backend/src/TaskManager.Application/TaskService.cs) and [PostgreSQL adapter](backend/src/TaskManager.Infrastructure/PostgresTaskStore.cs). This update query pairs the task ID with the authenticated owner ID. The controller takes the owner from the session claim, and the adapter binds both IDs as SQL parameters.
+
+```sql
+UPDATE tasks SET title = $3, description = $4, status = $5, due_date = $6
+WHERE owner_id = $1 AND id = $2
+```
+
+The title limit test first failed because 121 characters were accepted. After the limit was applied to the trimmed text, all six title cases passed. The first HTTP check against the scaffold returned 404 for the missing task route. After implementing the routes, the HTTP check found that the MVC antiforgery filter was registered without its supporting services. Registering those services fixed the failure. The next HTTP run checked that a missing CSRF header fails, that users cannot read, update or delete another account's tasks, and that a past due date is accepted.
+
+The expanded backend suite passed 19 xUnit cases with the PostgreSQL integration test enabled. The HTTP checks passed against the running API and PostgreSQL. The Angular build and two form tests passed. Additional unit tests were added after the corresponding implementations. The human code review is pending.
