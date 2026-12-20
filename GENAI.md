@@ -112,3 +112,13 @@ Codex added four xUnit cases for update and delete, expanded the HTTP checks for
 | `python3 tests/http_smoke.py` | Passed against a freshly migrated, disposable PostgreSQL database. Account actions rejected requests without the antiforgery header, and the session stayed in the expected state. |
 | `npm test -- --watch=false` | All five tests passed, including save failure and retry. |
 | `npm run build` | Angular production build succeeded. |
+
+## README refresh
+
+**Short English translation of the documentation request.**
+
+> Make the README easier for another developer to use. Show the running app and use simple diagrams to explain how it works and why we made the main architecture choices. Write it in clear B2 English.
+
+Codex rewrote the README around a short demo, real screenshots, local setup and a code review guide. The diagrams show how the layers connect and how the account ID is used when a task is updated.
+
+A local browser preview loaded all three screenshots, rendered both Mermaid diagrams and resolved all section links.
