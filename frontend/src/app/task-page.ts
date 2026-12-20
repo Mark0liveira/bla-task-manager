@@ -1,18 +1,22 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { afterNextRender, Component, computed, ElementRef, inject, Injector, OnInit, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { displayError, TaskApi, TaskItem, TaskStatus } from './task-api';
+import { ProductBrand } from './product-brand';
 import { createTaskForm } from './task-form';
 
 @Component({
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [DatePipe, DecimalPipe, ReactiveFormsModule, ProductBrand],
   templateUrl: './task-page.html',
+  styleUrl: './task-page.css',
 })
 export class TaskPage implements OnInit {
   private readonly api = inject(TaskApi);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  private readonly addButton = viewChild.required<ElementRef<HTMLButtonElement>>('addButton');
   private readonly titleInput = viewChild.required<ElementRef<HTMLInputElement>>('titleInput');
   readonly tasks = signal<TaskItem[]>([]);
   readonly loading = signal(true);
@@ -21,10 +25,24 @@ export class TaskPage implements OnInit {
   readonly error = signal('');
   readonly formError = signal('');
   readonly notice = signal('');
+  readonly editorOpen = signal(false);
   readonly editing = signal<TaskItem | null>(null);
   readonly statuses: Record<TaskStatus, string> = {
     Pending: 'Pending', InProgress: 'In progress', Completed: 'Completed',
   };
+  readonly statusOrder: readonly TaskStatus[] = ['Pending', 'InProgress', 'Completed'];
+  readonly statusIcons: Record<TaskStatus, string> = {
+    Pending: 'icons/pending-dot.svg',
+    InProgress: 'icons/in-progress-dot.svg',
+    Completed: 'icons/completed-check.svg',
+  };
+  readonly counts = computed(() => {
+    const counts: Record<TaskStatus, number> = { Pending: 0, InProgress: 0, Completed: 0 };
+    for (const task of this.tasks()) {
+      counts[task.status]++;
+    }
+    return counts;
+  });
   readonly form = createTaskForm(inject(NonNullableFormBuilder));
 
   ngOnInit() {
@@ -45,16 +63,43 @@ export class TaskPage implements OnInit {
     }
   }
 
+  add() {
+    this.clear();
+    this.openEditor();
+  }
+
   edit(task: TaskItem) {
     this.editing.set(task);
     this.form.reset({
       title: task.title, description: task.description, status: task.status, due_date: task.due_date,
     });
     this.formError.set('');
-    this.titleInput().nativeElement.focus();
+    this.openEditor();
   }
 
-  clear() {
+  private openEditor() {
+    this.editorOpen.set(true);
+    afterNextRender(() => this.titleInput().nativeElement.focus(), { injector: this.injector });
+  }
+
+  cancel() {
+    this.clear();
+    this.restoreEditorFocus();
+  }
+
+  private restoreEditorFocus() {
+    afterNextRender(() => {
+      const addButton = this.addButton().nativeElement;
+      if (addButton.getClientRects().length) {
+        addButton.focus();
+      } else {
+        this.titleInput().nativeElement.focus();
+      }
+    }, { injector: this.injector });
+  }
+
+  private clear() {
+    this.editorOpen.set(false);
     this.editing.set(null);
     this.form.reset();
     this.formError.set('');
@@ -77,6 +122,7 @@ export class TaskPage implements OnInit {
       this.clear();
       this.notice.set(edited ? 'Task updated.' : 'Task added.');
       await this.load();
+      this.restoreEditorFocus();
     } catch (error) {
       await this.handleError(error, true);
     } finally {
@@ -92,9 +138,11 @@ export class TaskPage implements OnInit {
     this.notice.set('');
     try {
       await this.api.remove(task.id);
-      if (this.editing()?.id === task.id) this.clear();
+      const removedEditedTask = this.editing()?.id === task.id;
+      if (removedEditedTask) this.clear();
       this.notice.set('Task deleted.');
       await this.load();
+      if (removedEditedTask) this.restoreEditorFocus();
     } catch (error) {
       await this.handleError(error);
     } finally {

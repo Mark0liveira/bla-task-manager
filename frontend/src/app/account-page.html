@@ -1,0 +1,61 @@
+<main class="account-page">
+  <div class="panel account-shell">
+    <div class="product-panel">
+      <app-product-brand [inverse]="true" />
+      <div class="product-copy">
+        <p class="product-title">Keep track of what needs doing.</p>
+        <p>Manage your tasks, statuses and due dates in one place.</p>
+      </div>
+      <div class="sample-task" aria-hidden="true">
+        <strong>Prepare the weekly review</strong>
+        <span>Due 15 Jan 2027</span>
+        <span class="badge" data-status="Completed">
+          <span class="badge-icon"><img src="icons/completed-check.svg" width="24" height="24" alt="" /></span>
+          Completed
+        </span>
+      </div>
+    </div>
+
+    <div class="account-content">
+      <div>
+        <h1>{{ registering ? 'Create an account' : 'Sign in' }}</h1>
+        @if (!registering) { <p class="account-subtitle">Sign in to see your tasks.</p> }
+      </div>
+
+      <form class="account-form" [formGroup]="form" (ngSubmit)="submit()">
+        @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" type="email" formControlName="email" autocomplete="email"
+            placeholder="you@example.com" required [attr.aria-invalid]="showError('email')"
+            [attr.aria-describedby]="showError('email') ? 'email-error' : null" />
+          @if (showError('email')) {
+            <small id="email-error" class="error">Enter a valid email address.</small>
+          }
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" type="password" formControlName="password" placeholder="Enter your password"
+            [attr.autocomplete]="registering ? 'new-password' : 'current-password'" required
+            [attr.aria-invalid]="showError('password')"
+            [attr.aria-describedby]="showError('password') ? 'password-error' : registering ? 'password-help' : null" />
+          @if (showError('password')) {
+            <small id="password-error" class="error">
+              {{ registering ? 'Use 12 to 128 characters.' : 'Enter your password.' }}
+            </small>
+          } @else if (registering) {
+            <small id="password-help">Use 12 to 128 characters.</small>
+          }
+        </div>
+        <button type="submit" class="button button-primary" [disabled]="busy()">
+          {{ busy() ? 'Please wait…' : registering ? 'Create account' : 'Sign in' }}
+        </button>
+      </form>
+      @if (registering) {
+        <p>Already have an account? <a routerLink="/login">Sign in</a></p>
+      } @else {
+        <p>New here? <a routerLink="/register">Create an account</a></p>
+      }
+    </div>
+  </div>
+</main>

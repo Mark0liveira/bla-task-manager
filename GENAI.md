@@ -8,7 +8,7 @@
 
 > Let’s start the implementation by following the initial prompt in PLAN.md. Create the backend scaffold, use TDD to verify that the task title is required, and stop so I can review it before we continue.
 
-**Context.** The request referred to the initial prompt draft in [PLAN.md](PLAN.md). It provided the target architecture and limited this increment to the backend scaffold and the required-title rule. The installed SDK was .NET 10.0.102.
+**Context.** The request referred to the initial prompt draft in the local planning notes. It provided the target architecture and limited this increment to the backend scaffold and the required-title rule. The installed SDK was .NET 10.0.102.
 
 ### Generated code and refinement
 
@@ -60,3 +60,33 @@ The title limit test first failed because 121 characters were accepted. After th
 The expanded backend suite passed 19 xUnit cases with the PostgreSQL integration test enabled. The HTTP checks passed against the running API and PostgreSQL. The Angular build and two form tests passed. Additional unit tests were added after the corresponding implementations. The human code review is pending.
 
 The first Edge run exposed a missing favicon request. Adding the icon cleared that error. The final headless Edge run checked login, validation, create, reload, edit, account isolation and both choices in the deletion prompt at desktop and mobile widths. It reported no console warnings or errors on those paths. The browser run also checked the due date in the Pacific/Auckland time zone. The Angular toolchain moved from 21 to 22 after the first npm audit found advisories in the development tools. The final npm audit found zero known vulnerabilities.
+
+## Figma redesign
+
+The following prompts are English translations of requests originally written in Portuguese.
+
+### Design request
+
+> First, create a project in Figma so we can use the Figma MCP connection. I want you to improve the layout and send me a screenshot. Once I approve it, implement the design using the connected Figma MCP. Please do this now.
+
+The workspace reference has been omitted. Codex used the Figma MCP connection to create an editable design file with desktop and mobile task screens, plus sign-in and registration screens. Codex shared screenshots from Figma. Marcos approved the design before work began on the frontend.
+
+### Implementation request
+
+> The design looks good. You can now implement it using the MCP connection to that Figma project. Follow the frontend best practices we agreed on at the start of the exercise.
+
+Codex read the approved frames through the Figma MCP and adapted the layout to the existing standalone Angular pages and reactive forms. The dashboard counts use tasks returned by the API. On mobile, the add button opens the same task form used on desktop. The icons exported from Figma and the fonts are served locally by the frontend.
+
+### Documentation request
+
+> Please add the prompt where I asked to connect to the Figma project through MCP to our Markdown history. Leave out the credentials. Record the Figma design and its implementation, with the prompts and their results, so we can track the work.
+
+This entry records the design request, approval, implementation request and results. Account details and connection information have been omitted.
+
+### Verification
+
+The new dashboard tests first failed because the counts and the mobile add control were missing. After implementation, `npm test -- --watch=false` passed all four Angular tests, and `npm run build` succeeded.
+
+A clean frontend install with `npm ci` also passed. The first mobile browser check showed that focus could be lost after saving because the add button was still disabled. Codex moved the focus restoration until after the task list refreshed and the button was available again.
+
+The final Edge check passed at 1296 px and 390 px. It covered registration, login, the empty state, validation, creating and editing tasks, status totals, reload, keyboard focus in the mobile editor, both choices in the deletion prompt, and logout. The exported SVGs loaded and the browser reported no errors or warnings during those flows.
