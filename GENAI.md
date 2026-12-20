@@ -122,3 +122,9 @@ Codex added four xUnit cases for update and delete, expanded the HTTP checks for
 Codex rewrote the README around a short demo, real screenshots, local setup and a code review guide. The diagrams show how the layers connect and how the account ID is used when a task is updated.
 
 A local browser preview loaded all three screenshots, rendered both Mermaid diagrams and resolved all section links.
+
+**Short English translation of the follow-up request.**
+
+> Add the system design discussion to the README and make the text shorter.
+
+The follow-up grouped the main trade-offs next to the architecture diagrams and kept the local setup, demo and test commands easy to find.
