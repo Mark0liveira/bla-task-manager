@@ -44,11 +44,14 @@ class Session:
         self.token()
         email = f"{uuid.uuid4().hex}@example.test"
         credentials = {"email": email, "password": PASSWORD}
+        self.request("POST", "/api/auth/register", 400, credentials, csrf=False)
         self.request("POST", "/api/auth/register", 201, credentials)
         self.request("POST", "/api/auth/register", 409, {**credentials, "email": email.upper()})
         bad, _ = self.request("POST", "/api/auth/login", 401, {**credentials, "password": "Wrong password"})
         unknown, _ = self.request("POST", "/api/auth/login", 401, {**credentials, "email": "unknown@example.test"})
         assert bad["title"] == unknown["title"]
+        self.request("POST", "/api/auth/login", 400, credentials, csrf=False)
+        self.request("GET", "/api/auth/me", 401)
         self.request("POST", "/api/auth/login", 204, credentials)
         self.token()
         user, _ = self.request("GET", "/api/auth/me", 200)
@@ -92,6 +95,8 @@ def main():
     alice.request("DELETE", path, 204)
     alice.request("GET", path, 404)
     alice.request("DELETE", path, 404)
+    alice.request("POST", "/api/auth/logout", 400, csrf=False)
+    alice.request("GET", "/api/auth/me", 200)
     alice.request("POST", "/api/auth/logout", 204)
     alice.request("GET", "/api/tasks", 401)
     print("HTTP checks passed: authentication, CSRF, validation, task CRUD and owner isolation.")

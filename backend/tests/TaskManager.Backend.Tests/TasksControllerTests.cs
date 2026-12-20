@@ -37,6 +37,43 @@ public sealed class TasksControllerTests
         Assert.Equal(id, store.LookupId);
     }
 
+    [Theory]
+    [InlineData(true, typeof(NoContentResult))]
+    [InlineData(false, typeof(NotFoundResult))]
+    public async Task Update_ScopesTheChangeAndReportsWhetherATaskWasUpdated(
+        bool changed, Type expectedResultType)
+    {
+        store.ChangeResult = changed;
+        var controller = CreateController();
+        var id = Guid.NewGuid();
+
+        var result = await controller.Update(id, new("Revised title", "Description", "Completed", "2020-01-01"), default);
+
+        Assert.IsType(expectedResultType, result);
+        Assert.NotNull(store.Updated);
+        Assert.Equal(ownerId, store.Updated.OwnerId);
+        Assert.Equal(id, store.Updated.Id);
+        Assert.Equal("Revised title", store.Updated.Title);
+        Assert.Equal(WorkStatus.Completed, store.Updated.Status);
+    }
+
+    [Theory]
+    [InlineData(true, typeof(NoContentResult))]
+    [InlineData(false, typeof(NotFoundResult))]
+    public async Task Delete_ScopesTheChangeAndReportsWhetherATaskWasDeleted(
+        bool changed, Type expectedResultType)
+    {
+        store.ChangeResult = changed;
+        var controller = CreateController();
+        var id = Guid.NewGuid();
+
+        var result = await controller.Delete(id, default);
+
+        Assert.IsType(expectedResultType, result);
+        Assert.Equal(ownerId, store.DeleteOwner);
+        Assert.Equal(id, store.DeleteId);
+    }
+
     private TasksController CreateController()
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, ownerId.ToString())]));
@@ -51,6 +88,10 @@ public sealed class TasksControllerTests
         public WorkItem? Saved { get; private set; }
         public Guid LookupOwner { get; private set; }
         public Guid LookupId { get; private set; }
+        public bool ChangeResult { get; set; }
+        public WorkItem? Updated { get; private set; }
+        public Guid DeleteOwner { get; private set; }
+        public Guid DeleteId { get; private set; }
 
         public Task Insert(WorkItem task, CancellationToken cancellationToken)
         {
@@ -69,9 +110,16 @@ public sealed class TasksControllerTests
             => throw new NotSupportedException();
 
         public Task<bool> Update(WorkItem task, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+        {
+            Updated = task;
+            return Task.FromResult(ChangeResult);
+        }
 
         public Task<bool> Delete(Guid ownerId, Guid id, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+        {
+            DeleteOwner = ownerId;
+            DeleteId = id;
+            return Task.FromResult(ChangeResult);
+        }
     }
 }

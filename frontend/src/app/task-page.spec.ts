@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
@@ -9,11 +10,11 @@ const tasks: TaskItem[] = [
   { id: '2', title: 'Review work', description: 'Read notes', due_date: '2027-01-16', status: 'Completed' },
 ];
 
-async function renderTasks() {
+async function renderTasks(save = vi.fn<TaskApi['save']>()) {
   const list = vi.fn().mockResolvedValue(tasks);
   TestBed.configureTestingModule({
     imports: [TaskPage],
-    providers: [provideRouter([]), { provide: TaskApi, useValue: { list } }],
+    providers: [provideRouter([]), { provide: TaskApi, useValue: { list, save } }],
   });
   const fixture = TestBed.createComponent(TaskPage);
   await fixture.whenStable();
@@ -48,5 +49,38 @@ describe('task dashboard', () => {
 
     expect(add.getAttribute('aria-expanded')).toBe('false');
     expect(fixture.componentInstance.form.controls.title.value).toBe('');
+  });
+
+  it('shows a save error and lets the user retry with the same form values', async () => {
+    const errorMessage = 'The task could not be saved.';
+    const save = vi.fn<TaskApi['save']>()
+      .mockRejectedValueOnce(new HttpErrorResponse({ status: 400, error: { title: errorMessage } }))
+      .mockResolvedValueOnce(undefined);
+    const fixture = await renderTasks(save);
+    const root = fixture.nativeElement as HTMLElement;
+    const submit = root.querySelector<HTMLButtonElement>('#task-editor button[type="submit"]')!;
+    const newTask = {
+      title: 'Prepare the demo',
+      description: 'Review the task flow',
+      status: 'Pending' as const,
+      due_date: '2027-01-20',
+    };
+    const form = fixture.componentInstance.form;
+    form.setValue(newTask);
+    await fixture.whenStable();
+
+    submit.click();
+    await fixture.whenStable();
+
+    expect(root.querySelector('#task-editor [role="alert"]')?.textContent?.trim()).toBe(errorMessage);
+    expect(form.getRawValue()).toEqual(newTask);
+    expect(submit.disabled).toBe(false);
+
+    submit.click();
+    await fixture.whenStable();
+
+    expect(save.mock.calls).toEqual([[newTask, undefined], [newTask, undefined]]);
+    expect(root.querySelector('#task-editor [role="alert"]')).toBeNull();
+    expect(root.querySelector('.notice')?.textContent?.trim()).toBe('Task added.');
   });
 });

@@ -90,3 +90,25 @@ The new dashboard tests first failed because the counts and the mobile add contr
 A clean frontend install with `npm ci` also passed. The first mobile browser check showed that focus could be lost after saving because the add button was still disabled. Codex moved the focus restoration until after the task list refreshed and the button was available again.
 
 The final Edge check passed at 1296 px and 390 px. It covered registration, login, the empty state, validation, creating and editing tasks, status totals, reload, keyboard focus in the mobile editor, both choices in the deletion prompt, and logout. The exported SVGs loaded and the browser reported no errors or warnings during those flows.
+
+## Regression coverage after implementation
+
+**English translation of the follow-up request.** The request referred to the three coverage gaps discussed in the code review.
+
+> Please go ahead and add the regression tests we discussed to improve coverage. Record the work in our Markdown history and write a clear prompt for this step.
+
+**Implementation instruction written by Codex before editing.**
+
+> Add regression tests for the existing task update and delete actions. Verify that each action passes the authenticated account ID and task ID to the store and returns 204 for a successful change or 404 when no task was changed. Extend the HTTP checks to verify that registration, sign-in and sign-out require the antiforgery header. Check that a rejected sign-in leaves the client signed out and a rejected sign-out leaves the session active. In Angular, verify that a failed save preserves the form values, shows the error and allows a retry. Use the existing test tools and run the suites against a disposable PostgreSQL database. Report which checks passed. If a test exposes a defect, record the observed failure and the correction before reporting a TDD cycle.
+
+### Results
+
+Codex added four xUnit cases for update and delete, expanded the HTTP checks for antiforgery on account actions, and added an Angular test for retrying a failed save. These checks target behaviour that was already implemented. They passed on their first run against that implementation, so this increment is regression coverage.
+
+| Verification | Observed result |
+| --- | --- |
+| `dotnet build backend/TaskManager.slnx --no-restore -m:1 --disable-build-servers` | Build succeeded with zero warnings and zero errors. |
+| `dotnet test backend/TaskManager.slnx --no-build -m:1 --disable-build-servers` | All 23 cases passed, including the PostgreSQL integration test. |
+| `python3 tests/http_smoke.py` | Passed against a freshly migrated, disposable PostgreSQL database. Account actions rejected requests without the antiforgery header, and the session stayed in the expected state. |
+| `npm test -- --watch=false` | All five tests passed, including save failure and retry. |
+| `npm run build` | Angular production build succeeded. |
